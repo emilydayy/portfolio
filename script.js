@@ -285,7 +285,8 @@
     var targets = [].slice.call(document.querySelectorAll(
       ".intro h1, .intro .now, .group > h2, .tile, .about-text, .collage > div, .footer, " +
       ".cs-head, .cs section > h2, .cs section > p, .cs section > ul, .cs figure, .cs .fig-row, .wk, " +
-      ".cs .quote, .cs .insight, .cs .persona, .cs .next-up"));
+      ".cs .quote, .cs .insight, .cs .persona, .cs .next-up, " +
+      ".cs-land > *, .cs .lr-head > *, .cs .lr-body > p, .cs .lr-body > ul, .cs .lr-body > ol, .cs .lr-body > h3, .cs .ba-row > *"));
     targets = targets.filter(function (el) {
       return !targets.some(function (o) { return o !== el && o.contains(el); });
     });
@@ -516,8 +517,9 @@
   size(); addEventListener("resize", size);
   var GL = ["ring", "dot", "star", "dot", "ring", "star"], NAVY = "#343d6d", CREAM = "#f4ecdb", ps = [], lx = -1, ly = -1, last = 0, running = false;
   addEventListener("mousemove", function (e) {
-    var nb = document.querySelector(".sidebar");                    // no sparkles over the navbar
-    if (nb) { var br = nb.getBoundingClientRect(); if (e.clientY >= br.top && e.clientY <= br.bottom) { lx = -1; return; } }
+    if (e.target && e.target.closest && e.target.closest("a, button, .brand, input, label, select")) { lx = -1; return; }   // none over links or navbar buttons
+    if (nearControl(e.clientX, e.clientY)) { lx = -1; return; }    // keep a small buffer around navbar buttons and links
+    if (overText(e.clientX, e.clientY)) { lx = -1; return; }       // ...or over text; the empty side of the sidebar still sparkles
     var pc = document.querySelector(".paw-cat");                    // ...or over the header cat
     if (pc) { var cr = pc.getBoundingClientRect(); if (e.clientX >= cr.left && e.clientX <= cr.right && e.clientY >= cr.top && e.clientY <= cr.bottom) { lx = -1; return; } }
     if (e.target && e.target.closest && e.target.closest("img, video, .shot, .wk-media, .foot-band")) { lx = -1; return; }   // none over images or the footer
@@ -529,6 +531,21 @@
     if (!running) { running = true; prev = now; requestAnimationFrame(tick); }
   }, { passive: true });
   var prev = 0;
+  function nearControl(x, y) {
+    var els = document.querySelectorAll(".sidebar a, .sidebar button");
+    for (var i = 0; i < els.length; i++) { var b = els[i].getBoundingClientRect(); if (b.width && x >= b.left - 14 && x <= b.right + 14 && y >= b.top - 10 && y <= b.bottom + 10) return true; }
+    return false;
+  }
+  function overText(x, y) {                                         // true when the pointer sits on an actual line of text
+    var n = null;
+    if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(x, y); n = cp && cp.offsetNode; }
+    else if (document.caretRangeFromPoint) { var cr = document.caretRangeFromPoint(x, y); n = cr && cr.startContainer; }
+    if (!n || n.nodeType !== 3 || !n.textContent.trim()) return false;
+    var r = document.createRange(); r.selectNodeContents(n);
+    var rs = r.getClientRects();
+    for (var i = 0; i < rs.length; i++) { var b = rs[i]; if (x >= b.left - 8 && x <= b.right + 8 && y >= b.top - 5 && y <= b.bottom + 5) return true; }
+    return false;
+  }
   function overNavy(y) {
     return document.documentElement.getAttribute("data-mode") === "dark";   // header is cream now, so navy sparkles there in light mode
   }
